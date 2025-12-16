@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Sentiment Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .dashboard-section {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            margin-bottom: 30px;
+        }
+
+        .dashboard-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .dashboard-header h1 {
+            color: #333;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+
+        .dashboard-header .subtitle {
+            color: #666;
+            font-size: 1em;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e0e0e0;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            color: #666;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            font-size: 0.95em;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.4s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-title {
+            font-size: 1.1em;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .analyzer-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 120px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        .section-title {
+            font-size: 1.3em;
+            color: #333;
+            margin-top: 25px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+            font-weight: 700;
+        }
+
+        .result-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .method-badge {
+            background: #667eea;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .sentiment-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+
+        .positive {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .negative {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .neutral {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .score {
+            color: #666;
+            font-size: 0.95em;
+            margin-top: 8px;
+        }
+
+        .progress-bar {
+            width: 60%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-indicator {
+            position: absolute;
+            width: 3px;
+            height: 100%;
+            background: #333;
+            top: 0;
+            transition: left 0.3s;
+        }
+
+        .neural-card {
+            border-left-color: #e91e63;
+            background: linear-gradient(135deg, #fce4ec 0%, #f8f9fa 100%);
+        }
+
+        .overall-card {
+            border-left-color: #28a745;
+            background: linear-gradient(135deg, #d4edda 0%, #f8f9fa 100%);
+            margin-top: 20px;
+        }
+
+        .confidence-meter {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .confidence-label {
+            font-size: 0.9em;
+            color: #666;
+            min-width: 100px;
+        }
+
+        .probability-bars {
+            margin-top: 12px;
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .prob-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .prob-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .prob-label {
+            min-width: 80px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .prob-bar {
+            flex: 1;
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 0 10px;
+        }
+
+        .prob-bar-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .prob-value {
+            min-width: 50px;
+            text-align: right;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            font-weight: 600;
+            margin-top: 20px;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #dc3545;
+        }
+
+        .model-comparison {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .comparison-item {
+            text-align: center;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .comparison-label {
+            font-size: 0.8em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .comparison-value {
+            font-size: 1.2em;
+            font-weight: 700;
+        }
+
+        .threshold-note {
+            font-size: 0.85em;
+            color: #999;
+            font-style: italic;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <!-- Dashboard Section -->
+        <div class="dashboard-section">
+            <div class="dashboard-header">
+                <h1>📊 Sentiment Analysis Dashboard</h1>
+                <p class="subtitle">Performance metrics and statistical analysis of sentiment models</p>
+            </div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('overview')">Overview</button>
+                <button class="tab" onclick="showTab('confusion')">Confusion Matrices</button>
+                <button class="tab" onclick="showTab('distributions')">Score Distributions</button>
+                <button class="tab" onclick="showTab('correlations')">Correlations</button>
+            </div>
+
+            <!-- Overview Tab -->
+            <div id="overview" class="tab-content active">
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">Frequency Counts of Sentiment Labels</div>
+                        <img src="images/sentiment_labels_frequency.png" alt="Sentiment Labels Frequency" style="width: 100%; height: auto; border-radius: 8px;">
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Distribution of Review Lengths</div>
+                        <img src="images/review_lengths_distribution.png" alt="Review Lengths Distribution" style="width: 100%; height: auto; border-radius: 8px;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Confusion Matrices Tab -->
+            <div id="confusion" class="tab-content">
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">Confusion Matrix for VADER Predictions</div>
+                        <img src="images/vader_confusion_matrix.png" alt="VADER Confusion Matrix" style="width: 100%; height: auto; border-radius: 8px;">
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Confusion Matrix for TextBlob Predictions</div>
+                        <img src="images/textblob_confusion_matrix.png" alt="TextBlob Confusion Matrix" style="width: 100%; height: auto; border-radius: 8px;">
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Confusion Matrix for SentiWordNet Predictions</div>
+                        <img src="images/sentiwordnet_confusion_matrix.png" alt="SentiWordNet Confusion Matrix" style="width: 100%; height: auto; border-radius: 8px;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Distributions Tab -->
+            <div id="distributions" class="tab-content">
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">Distribution of TextBlob Sentiment Scores</div>
+                        <img src="images/textblob_distribution.png" alt="TextBlob Distribution" style="width: 100%; height: auto; border-radius: 8px;">
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Distribution of SentiWordNet Sentiment Scores</div>
+                        <img src="images/sentiwordnet_distribution.png" alt="SentiWordNet Distribution" style="width: 100%; height: auto; border-radius: 8px;">
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Z-Score Distribution of Review Lengths</div>
+                        <img src="images/zscore_distribution.png" alt="Z-Score Distribution" style="width: 100%; height: auto; border-radius: 8px;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Correlations Tab -->
+            <div id="correlations" class="tab-content">
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">Sentiment Labels vs. Sentiment Scores</div>
+                        <img src="images/labels_vs_scores.png" alt="Labels vs Scores" style="width: 100%; height: auto; border-radius: 8px;">
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Pair Plot of TextBlob and SentiWordNet Sentiment Scores</div>
+                        <img src="images/pairplot.png" alt="Pair Plot" style="width: 100%; height: auto; border-radius: 8px;">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sentiment Analyzer Section -->
+        <div class="analyzer-container">
+            <h2>🎭 Live Sentiment Analysis</h2>
+            <p class="subtitle">Test the models with your own text input</p>
+
+            <div class="input-group">
+                <label for="textInput">Enter your text:</label>
+                <textarea 
+                    id="textInput" 
+                    placeholder="Type or paste your text here (e.g., movie review, product feedback, etc.)..."
+                ></textarea>
+            </div>
+
+            <button id="analyzeBtn" onclick="analyzeSentiment()">
+                Analyze Sentiment
+            </button>
+
+            <div id="loading" class="loading" style="display: none;">
+                Analyzing sentiment with multiple models...
+            </div>
+
+            <div id="error" class="error" style="display: none;"></div>
+
+            <div id="results" class="results"></div>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching
+        function showTab(tabName) {
+            const tabs = document.querySelectorAll('.tab');
+            const contents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(tab => tab.classList.remove('active'));
+            contents.forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        // Sentiment Analysis Functions
+        async function analyzeSentiment() {
+            const textInput = document.getElementById('textInput');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            const errorDiv = document.getElementById('error');
+
+            const text = textInput.value.trim();
+
+            if (!text) {
+                alert('Please enter some text to analyze!');
+                return;
+            }
+
+            analyzeBtn.disabled = true;
+            loading.style.display = 'block';
+            results.classList.remove('show');
+            results.innerHTML = '';
+            errorDiv.style.display = 'none';
+
+            try {
+                const response = await fetch('http://localhost:5000/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        text: text
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API error: ${response.status}`);
+                }
+
+                const sentiment = await response.json();
+                
+                if (sentiment.error) {
+                    throw new Error(sentiment.error);
+                }
+                
+                displayResults(sentiment);
+
+            } catch (error) {
+                console.error('Error:', error);
+                errorDiv.textContent = 'Error analyzing sentiment: ' + error.message;
+                errorDiv.style.display = 'block';
+            } finally {
+                analyzeBtn.disabled = false;
+                loading.style.display = 'none';
+            }
+        }
+
+        function getProgressPosition(score, min = -1, max = 1) {
+            return ((score - min) / (max - min)) * 100;
+        }
+
+        function displayResults(sentiment) {
+            const results = document.getElementById('results');
+            
+            const neuralProbs = sentiment.neural.probabilities;
+            
+            const html = `
+                <div class="section-title">📊 Rule-Based Methods</div>
+
+                <div class="result-card">
+                    <div class="result-title">
+                        <span>VADER Sentiment</span>
+                        <span class="method-badge">Rule-Based</span>
+                    </div>
+                    <span class="sentiment-badge ${sentiment.vader.label}">${sentiment.vader.label.toUpperCase()}</span>
+                    <div class="score">Compound Score: <strong>${sentiment.vader.compound.toFixed(3)}</strong></div>
+                    <div class="threshold-note">Threshold: ≥0.05 = positive, ≤-0.05 = negative, between = neutral</div>
+                    <div class="confidence-meter">
+                        <span class="confidence-label">Score Position:</span>
+                        <div class="progress-bar">
+                            <div class="progress-indicator" style="left: ${getProgressPosition(sentiment.vader.compound)}%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-title">
+                        <span>TextBlob Analysis</span>
+                        <span class="method-badge">Rule-Based</span>
+                    </div>
+                    <span class="sentiment-badge ${sentiment.textblob.label}">${sentiment.textblob.label.toUpperCase()}</span>
+                    <div class="score">
+                        Polarity: <strong>${sentiment.textblob.polarity.toFixed(3)}</strong> | 
+                        Subjectivity: <strong>${sentiment.textblob.subjectivity.toFixed(3)}</strong>
+                    </div>
+                    <div class="confidence-meter">
+                        <span class="confidence-label">Polarity:</span>
+                        <div class="progress-bar">
+                            <div class="progress-indicator" style="left: ${getProgressPosition(sentiment.textblob.polarity)}%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-title">
+                        <span>SentiWordNet Score</span>
+                        <span class="method-badge">Lexicon-Based</span>
+                    </div>
+                    <span class="sentiment-badge ${sentiment.sentiwordnet.label}">${sentiment.sentiwordnet.label.toUpperCase()}</span>
+                    <div class="score">Score: <strong>${sentiment.sentiwordnet.score.toFixed(3)}</strong></div>
+                    <div class="confidence-meter">
+                        <span class="confidence-label">Score Position:</span>
+                        <div class="progress-bar">
+                            <div class="progress-indicator" style="left: ${getProgressPosition(sentiment.sentiwordnet.score)}%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-title">🧠 Neural Network Model (3-Class)</div>
+
+                <div class="result-card neural-card">
+                    <div class="result-title">
+                        <span>TF-IDF + Softmax Neural Network</span>
+                        <span class="method-badge" style="background: #e91e63;">Deep Learning</span>
+                    </div>
+                    <span class="sentiment-badge ${sentiment.neural.label}">${sentiment.neural.label.toUpperCase()}</span>
+                    <div class="score">
+                        Model Confidence: <strong>${(sentiment.neural.confidence * 100).toFixed(1)}%</strong>
+                    </div>
+                    
+                    <div class="probability-bars">
+                        <div class="prob-item">
+                            <span class="prob-label">Positive:</span>
+                            <div class="prob-bar">
+                                <div class="prob-bar-fill" style="width: ${neuralProbs.positive * 100}%; background: #4caf50;"></div>
+                            </div>
+                            <span class="prob-value">${(neuralProbs.positive * 100).toFixed(1)}%</span>
+                        </div>
+                        <div class="prob-item">
+                            <span class="prob-label">Neutral:</span>
+                            <div class="prob-bar">
+                                <div class="prob-bar-fill" style="width: ${neuralProbs.neutral * 100}%; background: #ffc107;"></div>
+                            </div>
+                            <span class="prob-value">${(neuralProbs.neutral * 100).toFixed(1)}%</span>
+                        </div>
+                        <div class="prob-item">
+                            <span class="prob-label">Negative:</span>
+                            <div class="prob-bar">
+                                <div class="prob-bar-fill" style="width: ${neuralProbs.negative * 100}%; background: #f44336;"></div>
+                            </div>
+                            <span class="prob-value">${(neuralProbs.negative * 100).toFixed(1)}%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-title">✨ Overall Analysis</div>
+
+                <div class="result-card overall-card">
+                    <div class="result-title">
+                        <span>Consensus Sentiment</span>
+                        <span class="method-badge" style="background: #28a745;">Final Result</span>
+                    </div>
+                    <span class="sentiment-badge ${sentiment.overall}" style="font-size: 1.2em; padding: 10px 20px;">
+                        ${sentiment.overall.toUpperCase()}
+                    </span>
+                    <div class="score">
+                        ${sentiment.consensus}/4 models agree on this sentiment
+                    </div>
+                </div>
+
+                <div class="model-comparison">
+                    <div class="comparison-item">
+                        <div class="comparison-label">VADER</div>
+                        <div class="comparison-value ${sentiment.vader.label}">${sentiment.vader.label.toUpperCase()}</div>
+                    </div>
+                    <div class="comparison-item">
+                        <div class="comparison-label">TextBlob</div>
+                        <div class="comparison-value ${sentiment.textblob.label}">${sentiment.textblob.label.toUpperCase()}</div>
+                    </div>
+                    <div class="comparison-item">
+                        <div class="comparison-label">SentiWordNet</div>
+                        <div class="comparison-value ${sentiment.sentiwordnet.label}">${sentiment.sentiwordnet.label.toUpperCase()}</div>
+                    </div>
+                    <div class="comparison-item">
+                        <div class="comparison-label">Neural Net</div>
+                        <div class="comparison-value ${sentiment.neural.label}">${sentiment.neural.label.toUpperCase()}</div>
+                    </div>
+                </div>
+            `;
+
+            results.innerHTML = html;
+            results.classList.add('show');
+        }
+
+        document.getElementById('textInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                analyzeSentiment();
+            }
+        });
+    </script>
+</body>
+</html>
